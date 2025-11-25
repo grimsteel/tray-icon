@@ -196,6 +196,9 @@ pub struct TrayIconAttributes {
     ///   on the user's panel.  This may not be shown in all visualizations.
     /// - **Windows:** Unsupported.
     pub title: Option<String>,
+    
+    /// Bitmask of additional Windows procedure events to listen to. **Windows only**.
+    pub additional_wproc_events: u32
 }
 
 impl Default for TrayIconAttributes {
@@ -208,6 +211,7 @@ impl Default for TrayIconAttributes {
             icon_is_template: false,
             menu_on_left_click: true,
             title: None,
+            additional_wproc_events: 0,
         }
     }
 }
@@ -304,6 +308,14 @@ impl TrayIconBuilder {
     /// - **Linux:** Unsupported.
     pub fn with_menu_on_left_click(mut self, enable: bool) -> Self {
         self.attrs.menu_on_left_click = enable;
+        self
+    }
+
+    /// Set additional Windows procedure events to listen to. **Windows only**.
+    /// `events` is a bitmask of the events to listen to.
+    /// This method can be called multiple times to add more events.
+    pub fn add_additional_wproc_events(mut self, events: u32) -> Self {
+        self.attrs.additional_wproc_events |= events;
         self
     }
 
@@ -551,6 +563,17 @@ pub enum TrayIconEvent {
         /// Position and size of the tray icon.
         rect: Rect,
     },
+    /// Additional Windows procedure event. **Windows Only**
+    WprocEvent {
+        /// Id of the tray icon which triggered this event.
+        id: TrayIconId,
+        /// The Windows procedure event code.
+        event: u32,
+        /// wParam of the Windows procedure event.
+        wparam: usize,
+        /// lParam of the Windows procedure event.
+        lparam: isize,
+    },
 }
 
 /// Describes the mouse button state.
@@ -615,6 +638,7 @@ impl TrayIconEvent {
             TrayIconEvent::Enter { id, .. } => id,
             TrayIconEvent::Move { id, .. } => id,
             TrayIconEvent::Leave { id, .. } => id,
+            TrayIconEvent::WprocEvent { id, .. } => id,
         }
     }
 

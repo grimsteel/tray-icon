@@ -60,6 +60,7 @@ struct TrayUserData {
     entered: bool,
     last_position: Option<PhysicalPosition<f64>>,
     menu_on_left_click: bool,
+    additional_wproc_events: u32,
 }
 
 pub struct TrayIcon {
@@ -95,6 +96,7 @@ impl TrayIcon {
                 entered: false,
                 last_position: None,
                 menu_on_left_click: attrs.menu_on_left_click,
+                additional_wproc_events: attrs.additional_wproc_events,
             };
 
             let hwnd = CreateWindowExW(
@@ -495,6 +497,17 @@ unsafe extern "system" fn tray_proc(
             }
 
             return 0;
+        }
+
+        event if (userdata.additional_wproc_events & event) != 0 => {
+            // additional event that was specified by the user
+            // forward the event
+            TrayIconEvent::send(TrayIconEvent::WprocEvent {
+                id: userdata.id.clone(),
+                event,
+                wparam: wparam as usize,
+                lparam: lparam as isize,
+            });
         }
 
         _ => {}
